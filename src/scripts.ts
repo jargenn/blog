@@ -114,7 +114,14 @@ const readingPreferences: Record<string, ReadingPreference> = {
   },
   font: {
     default: "et-book",
-    values: ["et-book", "cabin", "atkinson", "system"],
+    values: [
+      "et-book",
+      "cabin",
+      "atkinson",
+      "katagami-sans",
+      "katagami-serif",
+      "system",
+    ],
     attribute: "data-reading-font",
   },
   contrast: {

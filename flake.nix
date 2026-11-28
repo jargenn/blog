@@ -15,6 +15,7 @@
       devShells.${system}.default = pkgs.mkShell {
         packages = [
           pkgs.deno
+          pkgs.pnpm
           pkgs.vscode-css-languageserver
           pkgs.rustc
           pkgs.cargo

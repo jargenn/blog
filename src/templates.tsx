@@ -53,6 +53,37 @@ function Fonts({ fonts }: { fonts: Map<string, string> }) {
 ${atkinsonFaces("Atkinson Hyperlegible", "AtkinsonHyperlegibleNext")}
 ${atkinsonFaces("Atkinson Hyperlegible Mono", "AtkinsonHyperlegibleMono")}
 @font-face {
+  font-family: "Katagami Sans";
+  src: url("${font("KatagamiSans[wght].woff2")}") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Katagami Sans";
+  src: url("${font("KatagamiSans-Italic[wght].woff2")}") format("woff2");
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Katagami Serif";
+  src: url("${font("KatagamiSerif[wght].woff2")}") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Katagami Serif";
+  src: url("${font("KatagamiSerif-Italic[wght].woff2")}") format("woff2");
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
   font-family: 'Iosevka';
   src: url('${font("Iosevka-Regular.woff2")}') format('woff2');
   font-weight: 400;
@@ -319,6 +350,8 @@ function Base(
                 <option value="et-book">ET Book</option>
                 <option value="cabin">Cabin</option>
                 <option value="atkinson">Atkinson Hyperlegible</option>
+                <option value="katagami-sans">Katagami Sans</option>
+                <option value="katagami-serif">Katagami Serif</option>
                 <option value="system">System</option>
               </select>
             </label>

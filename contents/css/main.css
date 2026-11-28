@@ -37,6 +37,14 @@
     --text-font: "Atkinson Hyperlegible", sans-serif;
   }
 
+  html[data-reading-font="katagami-sans"] {
+    --text-font: "Katagami Sans", sans-serif;
+  }
+
+  html[data-reading-font="katagami-serif"] {
+    --text-font: "Katagami Serif", serif;
+  }
+
   html[data-reading-font="system"] {
     --text-font: system-ui, sans-serif;
   }
