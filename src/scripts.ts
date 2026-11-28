@@ -321,10 +321,17 @@ document.querySelector<HTMLButtonElement>("[data-theme-toggle]")
       : transitionDocument.startViewTransition;
     if (transition) {
       html.dataset.themeTransition = "on";
+      const themeWave = document.querySelector<HTMLElement>(
+        ".theme-wave-overlay",
+      );
       const viewTransition = transition.call(transitionDocument, () => {
         setTheme(theme);
+        themeWave?.classList.add("is-active");
       });
-      const cleanup = () => delete html.dataset.themeTransition;
+      const cleanup = () => {
+        themeWave?.classList.remove("is-active");
+        delete html.dataset.themeTransition;
+      };
       void viewTransition.finished.then(cleanup, cleanup);
     } else {
       setTheme(theme);

@@ -243,6 +243,7 @@ function Base(
       </head>
       <body>
         <a class="skip-link" href="#main-content">Skip to content</a>
+        <div class="theme-wave-overlay" aria-hidden="true"></div>
         <header>
           <nav aria-label="Main">
             <a class="title" href="/" aria-label="Home">
