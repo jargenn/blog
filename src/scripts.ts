@@ -277,6 +277,100 @@ function applyCodeLineHighlights() {
   }
 }
 
+const scrambleAlphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+let scrambleFrame = 0;
+let scrambleNodes: { node: Text; original: string }[] = [];
+
+function stopTextScramble() {
+  if (scrambleFrame) cancelAnimationFrame(scrambleFrame);
+  for (const entry of scrambleNodes) entry.node.data = entry.original;
+  scrambleNodes = [];
+  scrambleFrame = 0;
+}
+
+function scrambleVisibleText() {
+  stopTextScramble();
+  if (html.dataset.animations === "off") return;
+
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const entries: {
+    node: Text;
+    original: string;
+    characters: string[];
+    positions: number[];
+  }[] = [];
+  let totalLetters = 0;
+  let current = walker.nextNode();
+  while (current) {
+    const node = current as Text;
+    const parent = node.parentElement;
+    const original = node.data;
+    if (
+      parent && original.trim() &&
+      !parent.closest(
+        "script, style, noscript, textarea, input, select, option, [aria-hidden='true']",
+      )
+    ) {
+      const bounds = parent.getBoundingClientRect();
+      const visible = bounds.bottom > 0 && bounds.top < innerHeight &&
+        bounds.right > 0 && bounds.left < innerWidth;
+      if (visible) {
+        const characters = Array.from(original);
+        const positions: number[] = [];
+        for (let i = 0; i < characters.length; i++) {
+          if (/[\p{L}\p{N}]/u.test(characters[i])) {
+            positions.push(i);
+            totalLetters++;
+          }
+        }
+        if (positions.length) {
+          entries.push({ node, original, characters, positions });
+        }
+      }
+    }
+    current = walker.nextNode();
+  }
+  if (!totalLetters) return;
+
+  scrambleNodes = entries.map(({ node, original }) => ({ node, original }));
+  let ordinal = 0;
+  const settlesAt = new Map<Text, number[]>();
+  for (const entry of entries) {
+    settlesAt.set(
+      entry.node,
+      entry.positions.map(() => {
+        const progress = ordinal++ / Math.max(totalLetters - 1, 1);
+        return 140 + progress * 380;
+      }),
+    );
+  }
+
+  const start = performance.now();
+  const animate = (now: number) => {
+    const elapsed = now - start;
+    let unsettled = false;
+    for (const entry of entries) {
+      let letterIndex = 0;
+      const deadlines = settlesAt.get(entry.node)!;
+      entry.node.data = entry.characters.map((character, index) => {
+        if (!/[\p{L}\p{N}]/u.test(character)) return character;
+        const deadline = deadlines[letterIndex++];
+        if (elapsed >= deadline) return character;
+        unsettled = true;
+        return scrambleAlphabet[
+          Math.floor(Math.random() * scrambleAlphabet.length)
+        ];
+      }).join("");
+    }
+    if (unsettled) {
+      scrambleFrame = requestAnimationFrame(animate);
+    } else {
+      stopTextScramble();
+    }
+  };
+  scrambleFrame = requestAnimationFrame(animate);
+}
+
 // Arborium may finish replacing the code contents after highlightAll returns.
 // Reapply the marker when its line spans are inserted or replaced.
 new MutationObserver(applyCodeLineHighlights).observe(document.body, {
@@ -307,13 +401,17 @@ systemTheme.addEventListener(
   "change",
   (e) => {
     updateThemeLabel();
-    if (!savedTheme) setTheme(e.matches ? "dark" : "light");
+    if (!savedTheme) {
+      setTheme(e.matches ? "dark" : "light");
+      scrambleVisibleText();
+    }
   },
 );
 updateThemeLabel();
 setTheme(savedTheme ?? (systemTheme.matches ? "dark" : "light"));
 document.querySelector<HTMLButtonElement>("[data-theme-toggle]")
   ?.addEventListener("click", () => {
+    stopTextScramble();
     const theme: Theme = html.dataset.theme === "dark" ? "light" : "dark";
     savedTheme = theme;
     const transition = html.dataset.animations === "off"
@@ -331,10 +429,12 @@ document.querySelector<HTMLButtonElement>("[data-theme-toggle]")
       const cleanup = () => {
         themeWave?.classList.remove("is-active");
         delete html.dataset.themeTransition;
+        scrambleVisibleText();
       };
       void viewTransition.finished.then(cleanup, cleanup);
     } else {
       setTheme(theme);
+      scrambleVisibleText();
     }
     try {
       localStorage.setItem("reading-theme", theme);
