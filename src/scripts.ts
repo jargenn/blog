@@ -320,9 +320,12 @@ document.querySelector<HTMLButtonElement>("[data-theme-toggle]")
       ? undefined
       : transitionDocument.startViewTransition;
     if (transition) {
-      transition.call(transitionDocument, () => {
+      html.dataset.themeTransition = "on";
+      const viewTransition = transition.call(transitionDocument, () => {
         setTheme(theme);
       });
+      const cleanup = () => delete html.dataset.themeTransition;
+      void viewTransition.finished.then(cleanup, cleanup);
     } else {
       setTheme(theme);
     }
