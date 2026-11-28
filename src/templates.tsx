@@ -227,7 +227,7 @@ function Base(
           href={`${site_url}/feed.xml`}
         />
         <script>
-          {`(() => {
+          <Raw unsafe={`(() => {
             let theme = window.matchMedia("(prefers-color-scheme: dark)").matches
               ? "dark"
               : "light";
@@ -238,7 +238,7 @@ function Base(
               // Use the system theme when storage is unavailable.
             }
             document.documentElement.dataset.theme = theme;
-          })();`}
+          })();`} />
         </script>
         <Fonts fonts={fonts} />
         <link rel="stylesheet" href={`${bundled_css}`} />

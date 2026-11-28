@@ -19,9 +19,46 @@ const CODE_THEMES: Record<Theme, string> = {
 const html = document.documentElement;
 const reducedMotionPreference = matchMedia("(prefers-reduced-motion: reduce)");
 type ViewTransitionDocument = Document & {
-  startViewTransition?: (callback: () => void) => { finished: Promise<void> };
+  startViewTransition?: (callback: () => void) => {
+    ready: Promise<void>;
+    finished: Promise<void>;
+    skipTransition?: () => void;
+  };
 };
 const transitionDocument = document as ViewTransitionDocument;
+let viewTransitionsPrimed = false;
+let viewTransitionPrimePromise: Promise<void> | undefined;
+
+function primeViewTransitions(): Promise<void> {
+  if (viewTransitionsPrimed) return Promise.resolve();
+  if (html.dataset.animations === "off") return Promise.resolve();
+  if (viewTransitionPrimePromise) return viewTransitionPrimePromise;
+  if (!transitionDocument.startViewTransition) {
+    viewTransitionsPrimed = true;
+    return Promise.resolve();
+  }
+  viewTransitionPrimePromise = new Promise((resolve) => {
+    const complete = () => {
+      viewTransitionsPrimed = true;
+      resolve();
+    };
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      try {
+        const transition = transitionDocument.startViewTransition!.call(
+          transitionDocument,
+          () => {},
+        );
+        void transition.ready.then(() => {
+          transition.skipTransition?.();
+          return transition.finished;
+        }).then(complete, complete);
+      } catch {
+        complete();
+      }
+    }));
+  });
+  return viewTransitionPrimePromise;
+}
 const arboriumScript = document.querySelector<HTMLScriptElement>(
   'script[src*="@arborium/arborium"]',
 );
@@ -191,6 +228,9 @@ for (const control of preferenceControls) {
     } else {
       apply();
     }
+    if (name === "animations" && value === "on") {
+      void primeViewTransitions();
+    }
     try {
       savedPreferences[name] = value;
       localStorage.setItem(preferenceKey, JSON.stringify(savedPreferences));
@@ -303,6 +343,37 @@ try {
 } catch {
   // Use the system theme when storage is unavailable.
 }
+let pendingTheme: Theme | null = null;
+let waitingToApplyPendingTheme = false;
+
+function startThemeTransition(theme: Theme) {
+  const transition = html.dataset.animations === "off"
+    ? undefined
+    : transitionDocument.startViewTransition;
+  if (transition) {
+    html.dataset.themeTransition = "on";
+    const themeWave = document.querySelector<HTMLElement>(
+      ".theme-wave-overlay",
+    );
+    try {
+      const viewTransition = transition.call(transitionDocument, () => {
+        setTheme(theme);
+        themeWave?.classList.add("is-active");
+      });
+      const cleanup = () => {
+        themeWave?.classList.remove("is-active");
+        delete html.dataset.themeTransition;
+      };
+      void viewTransition.finished.then(cleanup, cleanup);
+      return;
+    } catch {
+      themeWave?.classList.remove("is-active");
+      delete html.dataset.themeTransition;
+    }
+  }
+  setTheme(theme);
+}
+
 systemTheme.addEventListener(
   "change",
   (e) => {
@@ -314,35 +385,29 @@ systemTheme.addEventListener(
 );
 updateThemeLabel();
 setTheme(savedTheme ?? (systemTheme.matches ? "dark" : "light"));
+void primeViewTransitions();
 document.querySelector<HTMLButtonElement>("[data-theme-toggle]")
   ?.addEventListener("click", () => {
-    const theme: Theme = html.dataset.theme === "dark" ? "light" : "dark";
+    const currentTheme = pendingTheme ?? savedTheme ??
+      (html.dataset.theme === "dark" ? "dark" : "light");
+    const theme: Theme = currentTheme === "dark" ? "light" : "dark";
     savedTheme = theme;
-    const transition = html.dataset.animations === "off"
-      ? undefined
-      : transitionDocument.startViewTransition;
-    if (transition) {
-      html.dataset.themeTransition = "on";
-      const themeWave = document.querySelector<HTMLElement>(
-        ".theme-wave-overlay",
-      );
-      try {
-        const viewTransition = transition.call(transitionDocument, () => {
-          setTheme(theme);
-          themeWave?.classList.add("is-active");
-        });
-        const cleanup = () => {
-          themeWave?.classList.remove("is-active");
-          delete html.dataset.themeTransition;
-        };
-        void viewTransition.finished.then(cleanup, cleanup);
-      } catch {
-        themeWave?.classList.remove("is-active");
-        delete html.dataset.themeTransition;
-        setTheme(theme);
-      }
+    if (html.dataset.animations === "off" || viewTransitionsPrimed) {
+      pendingTheme = null;
+      startThemeTransition(theme);
     } else {
-      setTheme(theme);
+      pendingTheme = theme;
+      if (!waitingToApplyPendingTheme) {
+        waitingToApplyPendingTheme = true;
+        void primeViewTransitions().then(() => {
+          waitingToApplyPendingTheme = false;
+          const nextTheme = pendingTheme;
+          pendingTheme = null;
+          if (nextTheme && html.dataset.theme !== nextTheme) {
+            startThemeTransition(nextTheme);
+          }
+        });
+      }
     }
     try {
       localStorage.setItem("reading-theme", theme);
