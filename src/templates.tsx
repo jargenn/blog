@@ -226,6 +226,20 @@ function Base(
           title="blog"
           href={`${site_url}/feed.xml`}
         />
+        <script>
+          {`(() => {
+            let theme = window.matchMedia("(prefers-color-scheme: dark)").matches
+              ? "dark"
+              : "light";
+            try {
+              const saved = window.localStorage.getItem("reading-theme");
+              if (saved === "light" || saved === "dark") theme = saved;
+            } catch {
+              // Use the system theme when storage is unavailable.
+            }
+            document.documentElement.dataset.theme = theme;
+          })();`}
+        </script>
         <Fonts fonts={fonts} />
         <link rel="stylesheet" href={`${bundled_css}`} />
         {extra_css && <link rel="stylesheet" href={`${extra_css}`} />}
