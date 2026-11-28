@@ -320,21 +320,9 @@ document.querySelector<HTMLButtonElement>("[data-theme-toggle]")
       ? undefined
       : transitionDocument.startViewTransition;
     if (transition) {
-      html.style.setProperty("--theme-transition-x", "0px");
-      html.style.setProperty("--theme-transition-y", "0px");
-      html.style.setProperty(
-        "--theme-transition-radius",
-        `${Math.hypot(innerWidth, innerHeight)}px`,
-      );
-      const viewTransition = transition.call(transitionDocument, () => {
+      transition.call(transitionDocument, () => {
         setTheme(theme);
       });
-      const cleanup = () => {
-        html.style.removeProperty("--theme-transition-x");
-        html.style.removeProperty("--theme-transition-y");
-        html.style.removeProperty("--theme-transition-radius");
-      };
-      void viewTransition.finished.then(cleanup, cleanup);
     } else {
       setTheme(theme);
     }
