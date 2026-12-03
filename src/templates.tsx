@@ -8,15 +8,11 @@ import { HtmlString } from "./HtmlString.ts";
 
 const site_url = "https://lautaroacosta.com";
 const github_url = "https://github.com/jargenn";
-const blurb = "Lautaro's Coppermind";
+const blurb = "Lautaro's Blog";
 const site_description =
-  "Lautaro Acosta Quintana writes about programming languages, type systems, and backend software engineering.";
+  "Lautaro Acosta Quintana writes about software.";
 const social_image = `${site_url}/assets/social-card.svg`;
 
-// <a href="mailto:me+blog@lautaroacosta.com">
-//   <FooterIcon name="email" />
-//   Contact
-// </a>
 export function html_ugly(node: VNode, doctype = "<!DOCTYPE html>"): string {
   return `${doctype}\n${render(node)}`;
 }
@@ -245,11 +241,11 @@ function Base(
           //   href="https://cdn.lautaroacosta.com/favicon.png"
           //   type="image/png"
           // />
-          // <link
-          //   rel="icon"
-          //   href="https://cdn.lautaroacosta.com/favicon.svg"
-          //   type="image/svg+xml"
-          // />
+          <link
+            rel="icon"
+            href="https://cdn.lautaroacosta.com/favicon-xfa12.svg"
+            type="image/svg+xml"
+          />
         }
         <link
           rel="alternate"
